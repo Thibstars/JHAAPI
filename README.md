@@ -156,6 +156,17 @@ mediaPlayerService.join("living_room_speaker", List.of("kitchen_speaker", "bedro
 mediaPlayerService.unjoin("kitchen_speaker");
 ````
 
+### Text-to-speech
+
+Use a configured Home Assistant TTS entity and a compatible media player. For example, configure Piper through Home Assistant's [Wyoming integration](https://www.home-assistant.io/integrations/wyoming/):
+
+````java
+TtsService ttsService = new TtsServiceImpl(configuration);
+ttsService.speak("tts.piper", "media_player.living_room_speaker", "Hello from Home Assistant!");
+````
+
+Use your actual full entity IDs. Home Assistant manages speech generation and playback, and the media player must be able to access its audio URL. A returned call does not confirm audible playback. The existing service client logs unsuccessful HTTP responses; transport and serialization errors are thrown.
+
 ### Notification API
 
 Send broadcast notifications, platform/device-specific alerts, entity messages, and manage persistent UI notifications:
