@@ -7,6 +7,7 @@ import com.github.thibstars.jhaapi.Configuration;
 import com.github.thibstars.jhaapi.internal.exceptions.ClientException;
 import java.io.IOException;
 import java.net.URI;
+import java.util.Map;
 import okhttp3.Call;
 import okhttp3.Request;
 import okhttp3.Response;
@@ -49,6 +50,42 @@ class TtsServiceImplTest {
     }
 
     @Test
+    void sendsProviderOptionsWithVoice() throws IOException {
+        Configuration configuration = Mockito.mock(Configuration.class, Mockito.RETURNS_DEEP_STUBS);
+        ObjectMapper mapper = new ObjectMapper();
+        Mockito.when(configuration.getObjectMapper()).thenReturn(mapper);
+        Mockito.when(configuration.getBaseUrl()).thenReturn(URI.create("http://homeassistant:8123/api").toURL());
+        Call call = Mockito.mock(Call.class);
+        Response response = Mockito.mock(Response.class);
+        Mockito.when(response.isSuccessful()).thenReturn(true);
+        Mockito.when(call.execute()).thenReturn(response);
+        Mockito.when(configuration.getOkHttpClient().newCall(Mockito.any(Request.class))).thenReturn(call);
+
+        new TtsServiceImpl(configuration).speak("tts.piper", "media_player.kitchen", "Hello",
+                Map.of("voice", "en_US-lessac-medium", "preferred_sample_rate", 44100));
+
+        ArgumentCaptor<Request> captor = ArgumentCaptor.forClass(Request.class);
+        Mockito.verify(configuration.getOkHttpClient()).newCall(captor.capture());
+        Buffer buffer = new Buffer();
+        captor.getValue().body().writeTo(buffer);
+        JsonNode json = mapper.readTree(buffer.readUtf8());
+        Assertions.assertEquals(mapper.readTree("""
+                {"entity_id":"tts.piper","media_player_entity_id":"media_player.kitchen","message":"Hello",
+                 "options":{"voice":"en_US-lessac-medium","preferred_sample_rate":44100}}
+                """), json);
+    }
+
+    @Test
+    void rejectsNullOptionsWithoutCallingHomeAssistant() {
+        ServiceService service = Mockito.mock(ServiceService.class);
+        TtsService ttsService = new TtsServiceImpl(service);
+
+        Assertions.assertThrows(NullPointerException.class,
+                () -> ttsService.speak("tts.piper", "media_player.kitchen", "Hello", null));
+        Mockito.verifyNoInteractions(service);
+    }
+
+    @Test
     void rejectsInvalidArgumentsWithoutCallingHomeAssistant() {
         ServiceService service = Mockito.mock(ServiceService.class);
         TtsService ttsService = new TtsServiceImpl(service);
@@ -65,6 +102,8 @@ class TtsServiceImplTest {
             Assertions.assertThrows(IllegalArgumentException.class,
                     () -> ttsService.speak("tts.piper", "media_player.kitchen", message));
         }
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> ttsService.speak("tts.piper", "media_player.kitchen", " ", Map.of("voice", "voice")));
         Mockito.verifyNoInteractions(service);
     }
 

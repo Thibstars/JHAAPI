@@ -163,9 +163,13 @@ Use a configured Home Assistant TTS entity and a compatible media player. For ex
 ````java
 TtsService ttsService = new TtsServiceImpl(configuration);
 ttsService.speak("tts.piper", "media_player.living_room_speaker", "Hello from Home Assistant!");
+
+// Select a voice available to the TTS provider for this request
+ttsService.speak("tts.piper", "media_player.living_room_speaker", "Hello!",
+        Map.of("voice", "en_US-lessac-medium"));
 ````
 
-Use your actual full entity IDs. Home Assistant manages speech generation and playback, and the media player must be able to access its audio URL. A returned call does not confirm audible playback. The existing service client logs unsuccessful HTTP responses; transport and serialization errors are thrown.
+Use your actual full entity IDs and a voice ID available to your provider. Supported options depend on the TTS provider; omitting options uses its default voice. Home Assistant manages speech generation and playback, and the media player must be able to access its audio URL. A returned call does not confirm audible playback. The existing service client logs unsuccessful HTTP responses; transport and serialization errors are thrown.
 
 ### Notification API
 
