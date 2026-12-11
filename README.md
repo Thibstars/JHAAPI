@@ -165,6 +165,9 @@ TtsService ttsService = new TtsServiceImpl(configuration);
 ttsService.speak("tts.piper", "media_player.living_room_speaker", "Hello from Home Assistant!");
 
 // Select a voice available to the TTS provider for this request
+ttsService.speak("tts.piper", "en_US-lessac-medium", "media_player.living_room_speaker", "Hello!");
+
+// Or supply provider-specific options
 ttsService.speak("tts.piper", "media_player.living_room_speaker", "Hello!",
         Map.of("voice", "en_US-lessac-medium"));
 ````

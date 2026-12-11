@@ -76,12 +76,40 @@ class TtsServiceImplTest {
     }
 
     @Test
+    void sendsSelectedVoiceWithConvenienceOverload() throws IOException {
+        ServiceService service = Mockito.mock(ServiceService.class);
+        TtsService ttsService = new TtsServiceImpl(service);
+
+        ttsService.speak("tts.piper", "en_US-lessac-medium", "media_player.kitchen", "Hello!");
+
+        ArgumentCaptor<Object> data = ArgumentCaptor.forClass(Object.class);
+        Mockito.verify(service).callService(Mockito.eq("tts"), Mockito.eq("speak"), data.capture());
+        ObjectMapper mapper = new ObjectMapper();
+        Assertions.assertEquals(mapper.readTree("""
+                {"entity_id":"tts.piper","media_player_entity_id":"media_player.kitchen","message":"Hello!",
+                 "options":{"voice":"en_US-lessac-medium"}}
+                """), mapper.valueToTree(data.getValue()));
+    }
+
+    @Test
+    void rejectsBlankVoiceWithoutCallingHomeAssistant() {
+        ServiceService service = Mockito.mock(ServiceService.class);
+        TtsService ttsService = new TtsServiceImpl(service);
+
+        for (String voice : new String[] {null, "", " \n\t"}) {
+            Assertions.assertThrows(IllegalArgumentException.class,
+                    () -> ttsService.speak("tts.piper", voice, "media_player.kitchen", "Hello"));
+        }
+        Mockito.verifyNoInteractions(service);
+    }
+
+    @Test
     void rejectsNullOptionsWithoutCallingHomeAssistant() {
         ServiceService service = Mockito.mock(ServiceService.class);
         TtsService ttsService = new TtsServiceImpl(service);
 
         Assertions.assertThrows(NullPointerException.class,
-                () -> ttsService.speak("tts.piper", "media_player.kitchen", "Hello", null));
+                () -> ttsService.speak("tts.piper", "media_player.kitchen", "Hello", (Map<String, ?>) null));
         Mockito.verifyNoInteractions(service);
     }
 
