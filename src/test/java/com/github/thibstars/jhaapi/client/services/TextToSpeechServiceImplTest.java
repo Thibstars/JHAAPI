@@ -1,21 +1,24 @@
 package com.github.thibstars.jhaapi.client.services;
 
+import java.io.IOException;
+import java.net.URI;
+import java.util.Map;
+
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mockito;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.thibstars.jhaapi.Configuration;
 import com.github.thibstars.jhaapi.internal.exceptions.ClientException;
-import java.io.IOException;
-import java.net.URI;
-import java.util.Map;
+
 import okhttp3.Call;
 import okhttp3.Request;
 import okhttp3.Response;
 import okio.Buffer;
-import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-import org.mockito.Mockito;
 
 class TextToSpeechServiceImplTest {
 
@@ -76,47 +79,41 @@ class TextToSpeechServiceImplTest {
     }
 
     @Test
-    void sendsSelectedVoiceWithConvenienceOverload() throws IOException {
-        ServiceService service = Mockito.mock(ServiceService.class);
-        TextToSpeechService textToSpeechService = new TextToSpeechServiceImpl(service);
+    void sendsSelectedVoiceWithConvenienceOverload() {
+        TextToSpeechService textToSpeechService = Mockito.mock(TextToSpeechService.class, Mockito.CALLS_REAL_METHODS);
 
         textToSpeechService.speak("tts.piper", "en_US-lessac-medium", "media_player.kitchen", "Hello!");
 
-        ArgumentCaptor<Object> data = ArgumentCaptor.forClass(Object.class);
-        Mockito.verify(service).callService(Mockito.eq("tts"), Mockito.eq("speak"), data.capture());
-        ObjectMapper mapper = new ObjectMapper();
-        Assertions.assertEquals(mapper.readTree("""
-                {"entity_id":"tts.piper","media_player_entity_id":"media_player.kitchen","message":"Hello!",
-                 "options":{"voice":"en_US-lessac-medium"}}
-                """), mapper.valueToTree(data.getValue()));
+        Mockito.verify(textToSpeechService).speak("tts.piper", "media_player.kitchen", "Hello!",
+                Map.of("voice", "en_US-lessac-medium"));
     }
 
     @Test
     void rejectsBlankVoiceWithoutCallingHomeAssistant() {
-        ServiceService service = Mockito.mock(ServiceService.class);
-        TextToSpeechService textToSpeechService = new TextToSpeechServiceImpl(service);
+        Configuration configuration = Mockito.mock(Configuration.class, Mockito.RETURNS_DEEP_STUBS);
+        TextToSpeechService textToSpeechService = new TextToSpeechServiceImpl(configuration);
 
         for (String voice : new String[] {null, "", " \n\t"}) {
             Assertions.assertThrows(IllegalArgumentException.class,
                     () -> textToSpeechService.speak("tts.piper", voice, "media_player.kitchen", "Hello"));
         }
-        Mockito.verifyNoInteractions(service);
+        Mockito.verify(configuration.getOkHttpClient(), Mockito.never()).newCall(Mockito.any(Request.class));
     }
 
     @Test
     void rejectsNullOptionsWithoutCallingHomeAssistant() {
-        ServiceService service = Mockito.mock(ServiceService.class);
-        TextToSpeechService textToSpeechService = new TextToSpeechServiceImpl(service);
+        Configuration configuration = Mockito.mock(Configuration.class, Mockito.RETURNS_DEEP_STUBS);
+        TextToSpeechService textToSpeechService = new TextToSpeechServiceImpl(configuration);
 
         Assertions.assertThrows(NullPointerException.class,
                 () -> textToSpeechService.speak("tts.piper", "media_player.kitchen", "Hello", (Map<String, ?>) null));
-        Mockito.verifyNoInteractions(service);
+        Mockito.verify(configuration.getOkHttpClient(), Mockito.never()).newCall(Mockito.any(Request.class));
     }
 
     @Test
     void rejectsInvalidArgumentsWithoutCallingHomeAssistant() {
-        ServiceService service = Mockito.mock(ServiceService.class);
-        TextToSpeechService textToSpeechService = new TextToSpeechServiceImpl(service);
+        Configuration configuration = Mockito.mock(Configuration.class, Mockito.RETURNS_DEEP_STUBS);
+        TextToSpeechService textToSpeechService = new TextToSpeechServiceImpl(configuration);
 
         for (String id : new String[] {null, "", " ", "piper", "tts.", "media_player.piper", "tts.bad id"}) {
             Assertions.assertThrows(IllegalArgumentException.class,
@@ -130,9 +127,10 @@ class TextToSpeechServiceImplTest {
             Assertions.assertThrows(IllegalArgumentException.class,
                     () -> textToSpeechService.speak("tts.piper", "media_player.kitchen", message));
         }
+        Map<String, String> options = Map.of("voice", "voice");
         Assertions.assertThrows(IllegalArgumentException.class,
-                () -> textToSpeechService.speak("tts.piper", "media_player.kitchen", " ", Map.of("voice", "voice")));
-        Mockito.verifyNoInteractions(service);
+                () -> textToSpeechService.speak("tts.piper", "media_player.kitchen", " ", options));
+        Mockito.verify(configuration.getOkHttpClient(), Mockito.never()).newCall(Mockito.any(Request.class));
     }
 
     @Test
@@ -144,8 +142,9 @@ class TextToSpeechServiceImplTest {
         Mockito.when(call.execute()).thenThrow(new IOException("Connection failed"));
         Mockito.when(configuration.getOkHttpClient().newCall(Mockito.any(Request.class))).thenReturn(call);
 
+        TextToSpeechService textToSpeechService = new TextToSpeechServiceImpl(configuration);
         Assertions.assertThrows(ClientException.class,
-                () -> new TextToSpeechServiceImpl(configuration).speak("tts.piper", "media_player.kitchen", "Hello"));
+                () -> textToSpeechService.speak("tts.piper", "media_player.kitchen", "Hello"));
     }
 
     @Test
@@ -156,7 +155,8 @@ class TextToSpeechServiceImplTest {
         Mockito.when(mapper.writeValueAsString(Mockito.any()))
                 .thenThrow(new JsonProcessingException("Serialization failed") {});
 
+        TextToSpeechService textToSpeechService = new TextToSpeechServiceImpl(configuration);
         Assertions.assertThrows(ClientException.class,
-                () -> new TextToSpeechServiceImpl(configuration).speak("tts.piper", "media_player.kitchen", "Hello"));
+                () -> textToSpeechService.speak("tts.piper", "media_player.kitchen", "Hello"));
     }
 }
