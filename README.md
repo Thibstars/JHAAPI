@@ -158,21 +158,21 @@ mediaPlayerService.unjoin("kitchen_speaker");
 
 ### Text-to-speech
 
-Use a configured Home Assistant TTS entity and a compatible media player. For example, configure Piper through Home Assistant's [Wyoming integration](https://www.home-assistant.io/integrations/wyoming/):
+Use a configured Home Assistant Text To Speech entity and a compatible media player. For example, configure Piper through Home Assistant's [Wyoming integration](https://www.home-assistant.io/integrations/wyoming/):
 
 ````java
-TtsService ttsService = new TtsServiceImpl(configuration);
-ttsService.speak("tts.piper", "media_player.living_room_speaker", "Hello from Home Assistant!");
+TextToSpeechService textToSpeechService = new TextToSpeechServiceImpl(configuration);
+textToSpeechService.speak("tts.piper", "media_player.living_room_speaker", "Hello from Home Assistant!");
 
-// Select a voice available to the TTS provider for this request
-ttsService.speak("tts.piper", "en_US-lessac-medium", "media_player.living_room_speaker", "Hello!");
+// Select a voice available to the Text To Speech provider for this request
+textToSpeechService.speak("tts.piper", "en_US-lessac-medium", "media_player.living_room_speaker", "Hello!");
 
 // Or supply provider-specific options
-ttsService.speak("tts.piper", "media_player.living_room_speaker", "Hello!",
+textToSpeechService.speak("tts.piper", "media_player.living_room_speaker", "Hello!",
         Map.of("voice", "en_US-lessac-medium"));
 ````
 
-Use your actual full entity IDs and a voice ID available to your provider. Supported options depend on the TTS provider; omitting options uses its default voice. Home Assistant manages speech generation and playback, and the media player must be able to access its audio URL. A returned call does not confirm audible playback. The existing service client logs unsuccessful HTTP responses; transport and serialization errors are thrown.
+Use your actual full entity IDs and a voice ID available to your provider. Supported options depend on the Text To Speech provider; omitting options uses its default voice. Home Assistant manages speech generation and playback, and the media player must be able to access its audio URL. A returned call does not confirm audible playback. The existing service client logs unsuccessful HTTP responses; transport and serialization errors are thrown.
 
 ### Notification API
 

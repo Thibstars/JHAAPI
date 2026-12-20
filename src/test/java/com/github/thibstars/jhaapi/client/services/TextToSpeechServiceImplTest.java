@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 
-class TtsServiceImplTest {
+class TextToSpeechServiceImplTest {
 
     @Test
     void sendsSpeechRequestWithExactJson() throws IOException {
@@ -32,7 +32,7 @@ class TtsServiceImplTest {
         Mockito.when(configuration.getOkHttpClient().newCall(Mockito.any(Request.class))).thenReturn(call);
 
         String message = "Say \"hello\"\nagain";
-        new TtsServiceImpl(configuration).speak("tts.piper", "media_player.kitchen", message);
+        new TextToSpeechServiceImpl(configuration).speak("tts.piper", "media_player.kitchen", message);
 
         ArgumentCaptor<Request> captor = ArgumentCaptor.forClass(Request.class);
         Mockito.verify(configuration.getOkHttpClient()).newCall(captor.capture());
@@ -61,7 +61,7 @@ class TtsServiceImplTest {
         Mockito.when(call.execute()).thenReturn(response);
         Mockito.when(configuration.getOkHttpClient().newCall(Mockito.any(Request.class))).thenReturn(call);
 
-        new TtsServiceImpl(configuration).speak("tts.piper", "media_player.kitchen", "Hello",
+        new TextToSpeechServiceImpl(configuration).speak("tts.piper", "media_player.kitchen", "Hello",
                 Map.of("voice", "en_US-lessac-medium", "preferred_sample_rate", 44100));
 
         ArgumentCaptor<Request> captor = ArgumentCaptor.forClass(Request.class);
@@ -78,9 +78,9 @@ class TtsServiceImplTest {
     @Test
     void sendsSelectedVoiceWithConvenienceOverload() throws IOException {
         ServiceService service = Mockito.mock(ServiceService.class);
-        TtsService ttsService = new TtsServiceImpl(service);
+        TextToSpeechService textToSpeechService = new TextToSpeechServiceImpl(service);
 
-        ttsService.speak("tts.piper", "en_US-lessac-medium", "media_player.kitchen", "Hello!");
+        textToSpeechService.speak("tts.piper", "en_US-lessac-medium", "media_player.kitchen", "Hello!");
 
         ArgumentCaptor<Object> data = ArgumentCaptor.forClass(Object.class);
         Mockito.verify(service).callService(Mockito.eq("tts"), Mockito.eq("speak"), data.capture());
@@ -94,11 +94,11 @@ class TtsServiceImplTest {
     @Test
     void rejectsBlankVoiceWithoutCallingHomeAssistant() {
         ServiceService service = Mockito.mock(ServiceService.class);
-        TtsService ttsService = new TtsServiceImpl(service);
+        TextToSpeechService textToSpeechService = new TextToSpeechServiceImpl(service);
 
         for (String voice : new String[] {null, "", " \n\t"}) {
             Assertions.assertThrows(IllegalArgumentException.class,
-                    () -> ttsService.speak("tts.piper", voice, "media_player.kitchen", "Hello"));
+                    () -> textToSpeechService.speak("tts.piper", voice, "media_player.kitchen", "Hello"));
         }
         Mockito.verifyNoInteractions(service);
     }
@@ -106,32 +106,32 @@ class TtsServiceImplTest {
     @Test
     void rejectsNullOptionsWithoutCallingHomeAssistant() {
         ServiceService service = Mockito.mock(ServiceService.class);
-        TtsService ttsService = new TtsServiceImpl(service);
+        TextToSpeechService textToSpeechService = new TextToSpeechServiceImpl(service);
 
         Assertions.assertThrows(NullPointerException.class,
-                () -> ttsService.speak("tts.piper", "media_player.kitchen", "Hello", (Map<String, ?>) null));
+                () -> textToSpeechService.speak("tts.piper", "media_player.kitchen", "Hello", (Map<String, ?>) null));
         Mockito.verifyNoInteractions(service);
     }
 
     @Test
     void rejectsInvalidArgumentsWithoutCallingHomeAssistant() {
         ServiceService service = Mockito.mock(ServiceService.class);
-        TtsService ttsService = new TtsServiceImpl(service);
+        TextToSpeechService textToSpeechService = new TextToSpeechServiceImpl(service);
 
         for (String id : new String[] {null, "", " ", "piper", "tts.", "media_player.piper", "tts.bad id"}) {
             Assertions.assertThrows(IllegalArgumentException.class,
-                    () -> ttsService.speak(id, "media_player.kitchen", "Hello"));
+                    () -> textToSpeechService.speak(id, "media_player.kitchen", "Hello"));
         }
         for (String id : new String[] {null, "", " ", "kitchen", "media_player.", "tts.kitchen"}) {
             Assertions.assertThrows(IllegalArgumentException.class,
-                    () -> ttsService.speak("tts.piper", id, "Hello"));
+                    () -> textToSpeechService.speak("tts.piper", id, "Hello"));
         }
         for (String message : new String[] {null, "", " \n\t"}) {
             Assertions.assertThrows(IllegalArgumentException.class,
-                    () -> ttsService.speak("tts.piper", "media_player.kitchen", message));
+                    () -> textToSpeechService.speak("tts.piper", "media_player.kitchen", message));
         }
         Assertions.assertThrows(IllegalArgumentException.class,
-                () -> ttsService.speak("tts.piper", "media_player.kitchen", " ", Map.of("voice", "voice")));
+                () -> textToSpeechService.speak("tts.piper", "media_player.kitchen", " ", Map.of("voice", "voice")));
         Mockito.verifyNoInteractions(service);
     }
 
@@ -145,7 +145,7 @@ class TtsServiceImplTest {
         Mockito.when(configuration.getOkHttpClient().newCall(Mockito.any(Request.class))).thenReturn(call);
 
         Assertions.assertThrows(ClientException.class,
-                () -> new TtsServiceImpl(configuration).speak("tts.piper", "media_player.kitchen", "Hello"));
+                () -> new TextToSpeechServiceImpl(configuration).speak("tts.piper", "media_player.kitchen", "Hello"));
     }
 
     @Test
@@ -157,6 +157,6 @@ class TtsServiceImplTest {
                 .thenThrow(new JsonProcessingException("Serialization failed") {});
 
         Assertions.assertThrows(ClientException.class,
-                () -> new TtsServiceImpl(configuration).speak("tts.piper", "media_player.kitchen", "Hello"));
+                () -> new TextToSpeechServiceImpl(configuration).speak("tts.piper", "media_player.kitchen", "Hello"));
     }
 }

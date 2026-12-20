@@ -7,38 +7,38 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Uses Home Assistant's TTS action to request speech and playback.
+ * Uses Home Assistant's Text To Speech action to request speech and playback.
  */
-public class TtsServiceImpl implements TtsService {
+public class TextToSpeechServiceImpl implements TextToSpeechService {
 
     private final ServiceService serviceService;
 
-    public TtsServiceImpl(Configuration configuration) {
+    public TextToSpeechServiceImpl(Configuration configuration) {
         this(new ServiceServiceImpl(configuration));
     }
 
-    public TtsServiceImpl(ServiceService serviceService) {
+    public TextToSpeechServiceImpl(ServiceService serviceService) {
         this.serviceService = Objects.requireNonNull(serviceService, "serviceService");
     }
 
     @Override
-    public void speak(String ttsEntityId, String mediaPlayerEntityId, String message) {
-        speakInternal(ttsEntityId, mediaPlayerEntityId, message, null);
+    public void speak(String textToSpeechEntityId, String mediaPlayerEntityId, String message) {
+        speakInternal(textToSpeechEntityId, mediaPlayerEntityId, message, null);
     }
 
     @Override
-    public void speak(String ttsEntityId, String mediaPlayerEntityId, String message, Map<String, ?> options) {
-        speakInternal(ttsEntityId, mediaPlayerEntityId, message, Objects.requireNonNull(options, "options"));
+    public void speak(String textToSpeechEntityId, String mediaPlayerEntityId, String message, Map<String, ?> options) {
+        speakInternal(textToSpeechEntityId, mediaPlayerEntityId, message, Objects.requireNonNull(options, "options"));
     }
 
-    private void speakInternal(String ttsEntityId, String mediaPlayerEntityId, String message, Map<String, ?> options) {
-        validateEntityId(ttsEntityId, "tts");
+    private void speakInternal(String textToSpeechEntityId, String mediaPlayerEntityId, String message, Map<String, ?> options) {
+        validateEntityId(textToSpeechEntityId, "tts");
         validateEntityId(mediaPlayerEntityId, "media_player");
         if (message == null || message.isBlank()) {
             throw new IllegalArgumentException("Message must not be blank");
         }
 
-        serviceService.callService("tts", "speak", new SpeakData(ttsEntityId, mediaPlayerEntityId, message, options));
+        serviceService.callService("tts", "speak", new SpeakData(textToSpeechEntityId, mediaPlayerEntityId, message, options));
     }
 
     private static void validateEntityId(String entityId, String domain) {
